@@ -279,12 +279,12 @@ function renderTriadsView() {
 
   const cards = inversions
     .map((inv) => {
-      const labels = inv.fingers;
+      const labels = inv.degrees;
       const isRoot = inv.semis.map((_, i) => i === inv.rootIndex);
-      const isPrimary = inv.fingers.map((f) => f === 1);
+      const isPrimary = isRoot;
 
       const svg = renderKeyboardSVG({
-        ariaLabel: `${scale.short} major ${inv.label}`,
+        ariaLabel: `${scale.short} major ${inv.label} showing scale degrees`,
         semis: inv.semis,
         labels,
         isPrimary,
@@ -298,12 +298,12 @@ function renderTriadsView() {
               <span class="scale-name">${inv.label}</span>
               <span class="scale-sub">${inv.short}</span>
             </div>
-            <span class="badge">RH: ${inv.fingers.join("-")}</span>
+            <span class="badge">Degrees: ${inv.badge}</span>
           </div>
           ${svg}
           <div class="card-bottom">
             <span class="notes-seq">${inv.notes.join(" – ")}</span>
-            <span class="nums-seq">${formatSeq(labels, (v) => v === 1)}</span>
+            <span class="nums-seq">${formatSeq(labels, (_, i) => i === inv.rootIndex)}</span>
           </div>
         </article>
       `;
@@ -311,7 +311,7 @@ function renderTriadsView() {
     .join("");
 
   return `
-    ${renderLegend(`<span class="meta-key">Same 3 notes, rotated upward</span>`, { mode: "fingers", showFormula: false })}
+    ${renderLegend(`<span class="meta-key">Numbers shown are <strong>scale degrees</strong>, not finger numbers</span>`, { mode: "degrees", showFormula: false })}
     <div class="picker-row">
       <div class="picker-pills" role="group" aria-label="Choose key">${keyButtons}</div>
     </div>
