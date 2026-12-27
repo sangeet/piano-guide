@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Piano Guide icon">
+  <rect width="64" height="64" rx="14" fill="#18181b" />
+  <!-- 3 white keys (middle-left highlighted in yellow to match the site) -->
+  <rect x="8" y="10" width="15" height="44" rx="3" fill="#fef08a" stroke="#eab308" stroke-width="1.5" />
+  <rect x="24.5" y="10" width="15" height="44" rx="3" fill="#ffffff" />
+  <rect x="41" y="10" width="15" height="44" rx="3" fill="#ffffff" />
+  <!-- 2 centered black keys -->
+  <rect x="19" y="10" width="9.5" height="27" rx="2" fill="#111111" />
+  <rect x="35.5" y="10" width="9.5" height="27" rx="2" fill="#111111" />
+</svg>
