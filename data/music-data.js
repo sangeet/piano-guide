@@ -1,7 +1,38 @@
 // Single source of truth for all 12 major keys, scales, triads, inversions, arpeggios, and progressions.
-// Add new lessons (minor scales, 7th chords, LH fingerings, etc.) right here as the student progresses.
+// Add chapters to CHAPTERS as lessons are designed.
 
 export const MAJOR_DEGREES = [1, 2, 3, 4, 5, 6, 7, 1];
+
+// Course chapters (add lessons here in order as you design them)
+export const CHAPTERS = [];
+
+// Reference resources available alongside course chapters
+export const RESOURCES = [
+  {
+    id: "scales",
+    path: "/resources/scales",
+    title: "Major Scales",
+    summary: "All 12 major keys with right-hand fingering and scale degrees (1–7)."
+  },
+  {
+    id: "triads",
+    path: "/resources/triads",
+    title: "Triads & Inversions",
+    summary: "Root position, 1st inversion, and 2nd inversion for every major triad."
+  },
+  {
+    id: "arpeggios",
+    path: "/resources/arpeggios",
+    title: "Arpeggios",
+    summary: "One-octave ascending major arpeggios across all 12 keys."
+  },
+  {
+    id: "progressions",
+    path: "/resources/progressions",
+    title: "I – IV – V Progressions",
+    summary: "Common major chord progressions in root position and inversions."
+  }
+];
 
 export const SCALES = [
   // Group: Natural & Sharp Keys (standard RH fingering 1-2-3-1-2-3-4-5)
@@ -155,55 +186,19 @@ export const SCALES = [
   }
 ];
 
-export const DIATONIC_META = [
-  { roman: "I", suffix: "", quality: "Major", primary: true },
-  { roman: "ii", suffix: "m", quality: "Minor", primary: false },
-  { roman: "iii", suffix: "m", quality: "Minor", primary: false },
-  { roman: "IV", suffix: "", quality: "Major", primary: true },
-  { roman: "V", suffix: "", quality: "Major", primary: true },
-  { roman: "vi", suffix: "m", quality: "Minor", primary: false },
-  { roman: "vii°", suffix: "°", quality: "Dim", primary: false }
-];
-
-// Featured beginner I–IV–V progressions (starting with the two currently being taught)
+// Beginner I–IV–V progressions
 export const PROGRESSIONS = [
-  {
-    id: "C",
-    keyId: "C",
-    label: "C · F · G",
-    note: "Current lesson"
-  },
-  {
-    id: "D",
-    keyId: "D",
-    label: "D · G · A",
-    note: "Current lesson"
-  },
-  {
-    id: "G",
-    keyId: "G",
-    label: "G · C · D",
-    note: "Next up"
-  },
-  {
-    id: "F",
-    keyId: "F",
-    label: "F · B♭ · C",
-    note: "Next up"
-  },
-  {
-    id: "A",
-    keyId: "A",
-    label: "A · D · E",
-    note: "Next up"
-  }
+  { id: "C", keyId: "C", label: "C · F · G" },
+  { id: "D", keyId: "D", label: "D · G · A" },
+  { id: "G", keyId: "G", label: "G · C · D" },
+  { id: "F", keyId: "F", label: "F · B♭ · C" },
+  { id: "A", keyId: "A", label: "A · D · E" }
 ];
 
 export function getScaleById(id) {
-  return SCALES.find((s) => s.id === id) || SCALES[0];
+  return SCALES.find((s) => s.id.toLowerCase() === String(id || "").toLowerCase()) || SCALES[0];
 }
 
-// Keep a semitone inside the 2-octave SVG display range (0..23)
 function wrapOctave(semi) {
   let s = semi;
   while (s < 0) s += 12;
@@ -216,12 +211,6 @@ export function getMajorTriadInversions(scale) {
   const [r, t, f] = [scale.semis[0], scale.semis[2], scale.semis[4]];
   const [rn, tn, fn] = [scale.notes[0], scale.notes[2], scale.notes[4]];
 
-  // Ensure every inversion stays cleanly inside 0..23
-  const inv0Semis = [r, t, f];
-  const inv1Semis = [t, f, r + 12];
-  const inv2Semis = [f, r + 12, t + 12];
-
-  // Shift down an octave if the top note would exceed B5 (semi 23)
   const fit = (arr) => (arr[arr.length - 1] > 23 ? arr.map((x) => x - 12) : arr);
 
   return [
@@ -230,7 +219,7 @@ export function getMajorTriadInversions(scale) {
       short: scale.short,
       badge: "1 – 3 – 5",
       notes: [rn, tn, fn],
-      semis: fit(inv0Semis),
+      semis: fit([r, t, f]),
       degrees: [1, 3, 5],
       fingers: [1, 3, 5],
       rootIndex: 0
@@ -240,7 +229,7 @@ export function getMajorTriadInversions(scale) {
       short: `${scale.short}/${tn}`,
       badge: "3 – 5 – 1",
       notes: [tn, fn, rn],
-      semis: fit(inv1Semis),
+      semis: fit([t, f, r + 12]),
       degrees: [3, 5, 1],
       fingers: [1, 2, 5],
       rootIndex: 2
@@ -250,7 +239,7 @@ export function getMajorTriadInversions(scale) {
       short: `${scale.short}/${fn}`,
       badge: "5 – 1 – 3",
       notes: [fn, rn, tn],
-      semis: fit(inv2Semis),
+      semis: fit([f, r + 12, t + 12]),
       degrees: [5, 1, 3],
       fingers: [1, 3, 5],
       rootIndex: 1
@@ -258,44 +247,25 @@ export function getMajorTriadInversions(scale) {
   ];
 }
 
-// Build the 7 diatonic triads inside a major key
-export function getDiatonicTriads(scale) {
-  const baseNotes = scale.notes.slice(0, 7);
-  return DIATONIC_META.map((meta, i) => {
-    const n1 = baseNotes[i];
-    const n2 = baseNotes[(i + 2) % 7];
-    const n3 = baseNotes[(i + 4) % 7];
-    return {
-      ...meta,
-      chordName: `${n1}${meta.suffix}`,
-      notes: [n1, n2, n3]
-    };
-  });
-}
-
-// Build I, IV, V cards in either Root Position or Smooth Voice-Leading inversions
-export function getProgressionChords(scale, voicing = "smooth") {
+// Build I, IV, V cards in either Root Position or Smooth Inversions
+export function getProgressionChords(scale, voicing = "root") {
   const baseNotes = scale.notes.slice(0, 7);
   const baseSemis = scale.semis.slice(0, 7);
 
-  // Chord degree indices (0-based in the major scale)
   const chordSpec = [
     { roman: "I", degIdx: [0, 2, 4] },
     { roman: "IV", degIdx: [3, 5, 0] },
     { roman: "V", degIdx: [4, 6, 1] }
   ];
 
-  // Shift helper to keep chord cleanly in 0..23
   const fit = (arr) => {
     let out = arr.map(wrapOctave).sort((a, b) => a - b);
     while (out[out.length - 1] > 23) out = out.map((x) => x - 12);
     return out;
   };
 
-  // Smooth voice-leading centered around the I chord:
-  // I = root (1-3-5), IV = 2nd inversion (5-1-3), V = 1st inversion (3-5-1)
-  // For C major (where B sits below C = 0), anchor the whole progression at the upper C (12)
-  // so students literally see the thumb stay on C and step down 1 key to B.
+  // For C major (where B sits below C = 0), anchor at upper C (12) in inversion mode
+  // so students see the thumb stay on C and step down 1 key to B.
   const anchorShift = baseSemis[0] === 0 ? 12 : 0;
 
   return chordSpec.map(({ roman, degIdx }) => {
@@ -303,7 +273,6 @@ export function getProgressionChords(scale, voicing = "smooth") {
     const triadNotes = degIdx.map((i) => baseNotes[i]);
     const triadDegrees = degIdx.map((i) => i + 1);
 
-    // Raw root-position semitones
     const s0 = baseSemis[degIdx[0]];
     const s1 = baseSemis[degIdx[1]] < s0 ? baseSemis[degIdx[1]] + 12 : baseSemis[degIdx[1]];
     const s2 = baseSemis[degIdx[2]] < s1 ? baseSemis[degIdx[2]] + 12 : baseSemis[degIdx[2]];
@@ -327,7 +296,7 @@ export function getProgressionChords(scale, voicing = "smooth") {
       return {
         roman,
         chordName: rootNote,
-        inversionLabel: "Root pos.",
+        inversionLabel: "Root position",
         notes: triadNotes,
         semis: semis[2] > 23 ? semis.map((x) => x - 12) : semis,
         degrees: triadDegrees,
@@ -343,7 +312,7 @@ export function getProgressionChords(scale, voicing = "smooth") {
       return {
         roman,
         chordName: `${rootNote}/${orderedNotes[0]}`,
-        inversionLabel: "2nd inv. (smooth)",
+        inversionLabel: "2nd inversion",
         notes: orderedNotes,
         semis: fit(invSemis),
         degrees: orderedDegrees,
@@ -352,7 +321,6 @@ export function getProgressionChords(scale, voicing = "smooth") {
       };
     }
 
-    // V in 1st inversion: [7, 2, 5] sits right beneath [1, 3, 5]
     const orderedNotes = [triadNotes[1], triadNotes[2], triadNotes[0]];
     const orderedDegrees = [triadDegrees[1], triadDegrees[2], triadDegrees[0]];
     const invSemis = [baseSemis[6] - 12 + anchorShift, baseSemis[1] + anchorShift, baseSemis[4] + anchorShift];
@@ -360,7 +328,7 @@ export function getProgressionChords(scale, voicing = "smooth") {
     return {
       roman,
       chordName: `${rootNote}/${orderedNotes[0]}`,
-      inversionLabel: "1st inv. (smooth)",
+      inversionLabel: "1st inversion",
       notes: orderedNotes,
       semis: fitted[2] > 23 ? fitted.map((x) => x - 12) : fitted,
       degrees: orderedDegrees,
@@ -372,21 +340,9 @@ export function getProgressionChords(scale, voicing = "smooth") {
 
 // Build 1-octave ascending RH arpeggio data for a scale
 export function getArpeggio(scale) {
-  const semis = [
-    scale.semis[0],
-    scale.semis[2],
-    scale.semis[4],
-    scale.semis[7]
-  ];
-  const notes = [
-    scale.notes[0],
-    scale.notes[2],
-    scale.notes[4],
-    scale.notes[7]
-  ];
   return {
-    notes,
-    semis,
+    notes: [scale.notes[0], scale.notes[2], scale.notes[4], scale.notes[7]],
+    semis: [scale.semis[0], scale.semis[2], scale.semis[4], scale.semis[7]],
     degrees: [1, 3, 5, 1],
     fingers: scale.arpeggioFingers
   };

@@ -1,3 +1,7 @@
 {
-  "cleanUrls": true
+  "cleanUrls": true,
+  "rewrites": [
+    { "source": "/resources/:path*", "destination": "/index.html" },
+    { "source": "/chapters/:path*", "destination": "/index.html" }
+  ]
 }
