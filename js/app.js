@@ -48,7 +48,7 @@ function parseLocation() {
 
 function buildUrl(next) {
   const params = new URLSearchParams();
-  if (next.path.startsWith("/resources/")) {
+  if (next.path === "/resources/scales") {
     params.set("labels", next.labels);
   }
   if (next.theme && next.theme !== "light") {
@@ -87,7 +87,9 @@ function applyTheme(theme) {
 
 function syncHeaderControls() {
   const onResource = state.path.startsWith("/resources/");
-  labelsToggle.style.display = onResource ? "inline-flex" : "none";
+  const onScales = state.path === "/resources/scales";
+  // Fingering / Degrees toggle only appears on the Scales page
+  labelsToggle.style.display = onScales ? "inline-flex" : "none";
 
   document.querySelectorAll("[data-mode]").forEach((btn) => {
     btn.classList.toggle("is-active", btn.dataset.mode === state.labels);
@@ -121,8 +123,8 @@ function formatSeq(values, highlightFn) {
     .join(" ");
 }
 
-function renderLegend(extraHtml = "") {
-  const isFingers = state.labels === "fingers";
+function renderLegend(extraHtml = "", { mode = "fingers", showFormula = false } = {}) {
+  const isFingers = mode === "fingers";
   return `
     <div class="legend-bar">
       <div class="legend-group">
@@ -137,7 +139,7 @@ function renderLegend(extraHtml = "") {
         }
         ${extraHtml}
       </div>
-      <span class="formula-pill">W · W · H · W · W · W · H</span>
+      ${showFormula ? `<span class="formula-pill">W · W · H · W · W · W · H</span>` : ""}
     </div>
   `;
 }
@@ -247,7 +249,7 @@ function renderScalesView() {
     : "";
 
   return `
-    ${renderLegend(legendExtra)}
+    ${renderLegend(legendExtra, { mode: state.labels, showFormula: true })}
     <section class="group">
       <div class="group-header">
         <span class="group-title">${group1Title}</span>
@@ -269,7 +271,6 @@ function renderScalesView() {
 function renderTriadsView() {
   const scale = getScaleById(state.triadKey);
   const inversions = getMajorTriadInversions(scale);
-  const isFingers = state.labels === "fingers";
 
   const keyButtons = SCALES.map((s) => {
     const href = buildUrl({ ...state, triadKey: s.id });
@@ -278,9 +279,9 @@ function renderTriadsView() {
 
   const cards = inversions
     .map((inv) => {
-      const labels = isFingers ? inv.fingers : inv.degrees;
+      const labels = inv.fingers;
       const isRoot = inv.semis.map((_, i) => i === inv.rootIndex);
-      const isPrimary = isFingers ? inv.fingers.map((f) => f === 1) : isRoot;
+      const isPrimary = inv.fingers.map((f) => f === 1);
 
       const svg = renderKeyboardSVG({
         ariaLabel: `${scale.short} major ${inv.label}`,
@@ -297,12 +298,12 @@ function renderTriadsView() {
               <span class="scale-name">${inv.label}</span>
               <span class="scale-sub">${inv.short}</span>
             </div>
-            <span class="badge">${isFingers ? `RH: ${inv.fingers.join("-")}` : inv.badge}</span>
+            <span class="badge">RH: ${inv.fingers.join("-")}</span>
           </div>
           ${svg}
           <div class="card-bottom">
             <span class="notes-seq">${inv.notes.join(" – ")}</span>
-            <span class="nums-seq">${formatSeq(labels, (v, i) => (isFingers ? v === 1 : i === inv.rootIndex))}</span>
+            <span class="nums-seq">${formatSeq(labels, (v) => v === 1)}</span>
           </div>
         </article>
       `;
@@ -310,7 +311,7 @@ function renderTriadsView() {
     .join("");
 
   return `
-    ${renderLegend(`<span class="meta-key">Same 3 notes, rotated upward</span>`)}
+    ${renderLegend(`<span class="meta-key">Same 3 notes, rotated upward</span>`, { mode: "fingers", showFormula: false })}
     <div class="picker-row">
       <div class="picker-pills" role="group" aria-label="Choose key">${keyButtons}</div>
     </div>
@@ -325,15 +326,14 @@ function renderTriadsView() {
 }
 
 function renderArpeggiosView() {
-  const isFingers = state.labels === "fingers";
   const whiteStarts = SCALES.filter((s) => ["C", "G", "D", "A", "E", "F", "B", "Fs"].includes(s.id));
   const flatStarts = SCALES.filter((s) => ["Db", "Ab", "Eb", "Bb"].includes(s.id));
 
   const renderArpCard = (scale) => {
     const arp = getArpeggio(scale);
-    const labels = isFingers ? arp.fingers : arp.degrees;
+    const labels = arp.fingers;
     const isRoot = [true, false, false, true];
-    const isPrimary = isFingers ? arp.fingers.map((f) => f === 1) : isRoot;
+    const isPrimary = arp.fingers.map((f) => f === 1);
 
     const svg = renderKeyboardSVG({
       ariaLabel: `${scale.name} arpeggio`,
@@ -350,23 +350,22 @@ function renderArpeggiosView() {
             <span class="scale-name">${scale.name}</span>
             <span class="scale-sub">Arpeggio</span>
           </div>
-          <span class="badge">${isFingers ? `RH: ${arp.fingers.join("-")}` : "1 – 3 – 5 – 1"}</span>
+          <span class="badge">RH: ${arp.fingers.join("-")}</span>
         </div>
         ${svg}
         <div class="card-bottom">
           <span class="notes-seq">${arp.notes.join(" – ")}</span>
-          <span class="nums-seq">${formatSeq(labels, (v, i) => (isFingers ? v === 1 : i === 0 || i === 3))}</span>
+          <span class="nums-seq">${formatSeq(labels, (v) => v === 1)}</span>
         </div>
       </article>
     `;
   };
 
   return `
-    ${renderLegend(`<span class="meta-key">1-octave ascending · 1-3-5-1</span>`)}
+    ${renderLegend(`<span class="meta-key">1-octave ascending · RH fingering</span>`, { mode: "fingers", showFormula: false })}
     <section class="group">
       <div class="group-header">
         <span class="group-title">Standard 1–2–3–5 Pattern (8 Keys)</span>
-        <span class="group-note">White-key starts + F♯/G♭</span>
       </div>
       <div class="grid">${whiteStarts.map(renderArpCard).join("")}</div>
     </section>
@@ -384,7 +383,6 @@ function renderProgressionsView() {
   const prog = PROGRESSIONS.find((p) => p.id === state.progressionId) || PROGRESSIONS[0];
   const scale = getScaleById(prog.keyId);
   const chords = getProgressionChords(scale, state.voicing);
-  const isFingers = state.labels === "fingers";
 
   const progButtons = PROGRESSIONS.map((p) => {
     const href = buildUrl({ ...state, progressionId: p.id });
@@ -393,12 +391,12 @@ function renderProgressionsView() {
 
   const cards = chords
     .map((ch) => {
-      const labels = isFingers ? ch.fingers : ch.degrees;
+      const labels = ch.fingers;
       const isRoot = ch.semis.map((_, i) => i === ch.rootIndex);
-      const isPrimary = isFingers ? ch.fingers.map((f) => f === 1) : isRoot;
+      const isPrimary = ch.fingers.map((f) => f === 1);
 
       const svg = renderKeyboardSVG({
-        ariaLabel: `${ch.roman} chord (${ch.chordName}) in ${scale.name}`,
+        ariaLabel: `${ch.chordName} chord in ${scale.name}`,
         semis: ch.semis,
         labels,
         isPrimary,
@@ -409,14 +407,14 @@ function renderProgressionsView() {
         <article class="scale-card">
           <div class="card-top">
             <div class="scale-name-wrap">
-              <span class="scale-name">${ch.roman} · ${ch.chordName}</span>
+              <span class="scale-name">${ch.chordName}</span>
             </div>
             <span class="badge ${ch.roman === "I" ? "highlight" : ""}">${ch.inversionLabel}</span>
           </div>
           ${svg}
           <div class="card-bottom">
             <span class="notes-seq">${ch.notes.join(" – ")}</span>
-            <span class="nums-seq">${formatSeq(labels, (v, i) => (isFingers ? v === 1 : i === ch.rootIndex))}</span>
+            <span class="nums-seq">${formatSeq(labels, (v) => v === 1)}</span>
           </div>
         </article>
       `;
@@ -424,7 +422,7 @@ function renderProgressionsView() {
     .join("");
 
   return `
-    ${renderLegend(`<span class="meta-key">Primary chords: <strong>I – IV – V – I</strong></span>`)}
+    ${renderLegend("", { mode: "fingers", showFormula: false })}
     <div class="picker-row">
       <div class="picker-pills" role="group" aria-label="Choose progression">${progButtons}</div>
       <div class="segmented" role="group" aria-label="Chord voicing">
@@ -434,7 +432,7 @@ function renderProgressionsView() {
     </div>
     <section class="group">
       <div class="group-header">
-        <span class="group-title">${prog.label} in ${scale.name}</span>
+        <span class="group-title">${prog.label}</span>
       </div>
       <div class="grid-3">${cards}</div>
     </section>

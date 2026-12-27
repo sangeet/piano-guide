@@ -29,8 +29,8 @@ export const RESOURCES = [
   {
     id: "progressions",
     path: "/resources/progressions",
-    title: "I – IV – V Progressions",
-    summary: "Common major chord progressions in root position and inversions."
+    title: "Progressions",
+    summary: "Common chord progressions in root position and inversions."
   }
 ];
 
