@@ -125,9 +125,13 @@ function formatSeq(values, highlightFn) {
 
 function renderLegend(extraHtml = "", { mode = "fingers", showFormula = false } = {}) {
   const isFingers = mode === "fingers";
+  const calloutText = isFingers
+    ? "Numbers = Right-hand finger numbers"
+    : "Numbers = Scale degrees (not fingers)";
   return `
     <div class="legend-bar">
       <div class="legend-group">
+        <span class="mode-callout">${calloutText}</span>
         <span class="legend-item"><span class="swatch"></span>Active key</span>
         ${
           isFingers
@@ -311,7 +315,7 @@ function renderTriadsView() {
     .join("");
 
   return `
-    ${renderLegend(`<span class="meta-key">Numbers shown are <strong>scale degrees</strong>, not finger numbers</span>`, { mode: "degrees", showFormula: false })}
+    ${renderLegend("", { mode: "degrees", showFormula: false })}
     <div class="picker-row">
       <div class="picker-pills" role="group" aria-label="Choose key">${keyButtons}</div>
     </div>
@@ -391,12 +395,12 @@ function renderProgressionsView() {
 
   const cards = chords
     .map((ch) => {
-      const labels = ch.fingers;
+      const labels = ch.degrees;
       const isRoot = ch.semis.map((_, i) => i === ch.rootIndex);
-      const isPrimary = ch.fingers.map((f) => f === 1);
+      const isPrimary = isRoot;
 
       const svg = renderKeyboardSVG({
-        ariaLabel: `${ch.chordName} chord in ${scale.name}`,
+        ariaLabel: `${ch.chordName} chord in ${scale.name} showing scale degrees`,
         semis: ch.semis,
         labels,
         isPrimary,
@@ -414,7 +418,7 @@ function renderProgressionsView() {
           ${svg}
           <div class="card-bottom">
             <span class="notes-seq">${ch.notes.join(" – ")}</span>
-            <span class="nums-seq">${formatSeq(labels, (v) => v === 1)}</span>
+            <span class="nums-seq">${formatSeq(labels, (_, i) => i === ch.rootIndex)}</span>
           </div>
         </article>
       `;
@@ -422,7 +426,7 @@ function renderProgressionsView() {
     .join("");
 
   return `
-    ${renderLegend("", { mode: "fingers", showFormula: false })}
+    ${renderLegend("", { mode: "degrees", showFormula: false })}
     <div class="picker-row">
       <div class="picker-pills" role="group" aria-label="Choose progression">${progButtons}</div>
       <div class="segmented" role="group" aria-label="Chord voicing">
