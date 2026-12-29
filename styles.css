@@ -135,6 +135,22 @@ body {
   border-bottom: 2px solid var(--border-strong);
 }
 
+.home-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-decoration: none;
+  margin-bottom: 5px;
+  transition: color 0.12s ease;
+}
+
+.home-link:hover {
+  color: var(--text);
+}
+
 .brand-link {
   color: inherit;
   text-decoration: none;
@@ -817,6 +833,7 @@ main {
     --swatch-border: #71717a;
   }
 
+  .home-link,
   .header-controls,
   .tab-nav,
   .picker-row,
