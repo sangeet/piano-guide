@@ -333,6 +333,34 @@ main {
   white-space: nowrap;
 }
 
+.legend-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.hand-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hand-svg {
+  width: 58px;
+  height: 42px;
+  display: block;
+}
+
+.hand-legend-label {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
 .formula-pill {
   font-family: var(--font-mono);
   font-size: 10.5px;
@@ -468,6 +496,69 @@ main {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.voicing-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+
+.voicing-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--text-muted);
+}
+
+.voicing-row .seg-btn {
+  text-decoration: none;
+  display: inline-block;
+}
+
+.progression-card {
+  gap: 6px;
+  padding: 9px 12px 8px;
+}
+
+.progression-meta {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+
+.progression-chord-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.progression-notes-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.progression-keyboard {
+  width: 100%;
+  min-width: 0;
+}
+
+.progression-keyboard .piano-svg {
+  max-height: 118px;
+  width: 100%;
 }
 
 @media (max-width: 720px) {

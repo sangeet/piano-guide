@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <title>Triads &amp; Inversions — Piano Guide</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="site-header">
+      <div class="brand">
+        <h1 class="site-title">Triads &amp; Inversions</h1>
+        <p class="site-sub">All 12 Keys</p>
+      </div>
+      <div class="header-controls">
+        <div class="segmented" role="group" aria-label="Theme">
+          <button class="seg-btn is-active" data-theme-btn="light" type="button">Light</button>
+          <button class="seg-btn" data-theme-btn="dark" type="button">Dark</button>
+          <button class="seg-btn" data-theme-btn="print" type="button">Print</button>
+        </div>
+      </div>
+    </header>
+
+    <main id="view-root"></main>
+
+    <footer class="site-footer">
+      <button class="print-link" id="print-btn" type="button">Print worksheet</button>
+    </footer>
+  </div>
+
+  <script type="module" src="/js/triads.js"></script>
+</body>
+</html>

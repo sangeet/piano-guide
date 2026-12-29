@@ -3,7 +3,6 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <base href="/" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <title>Piano Guide</title>
   <meta name="description" content="Structured piano course and reference diagrams for beginners." />
@@ -13,16 +12,10 @@
   <div class="app">
     <header class="site-header">
       <div class="brand">
-        <a class="brand-link" href="/" data-route="/">
-          <h1 class="site-title">Piano Guide</h1>
-        </a>
-        <p class="site-sub" id="site-sub">Beginner Course &amp; Resources</p>
+        <h1 class="site-title">Piano Guide</h1>
+        <p class="site-sub">Course &amp; Resources</p>
       </div>
       <div class="header-controls">
-        <div class="segmented" id="labels-toggle" role="group" aria-label="Label mode">
-          <button class="seg-btn is-active" data-mode="fingers" type="button">Fingering</button>
-          <button class="seg-btn" data-mode="degrees" type="button">Degrees</button>
-        </div>
         <div class="segmented" role="group" aria-label="Theme">
           <button class="seg-btn is-active" data-theme-btn="light" type="button">Light</button>
           <button class="seg-btn" data-theme-btn="dark" type="button">Dark</button>
@@ -31,23 +24,50 @@
       </div>
     </header>
 
-    <nav class="tab-nav" id="main-nav" aria-label="Course navigation">
-      <a class="tab-btn" href="/" data-route="/">Overview</a>
-      <span class="nav-divider" aria-hidden="true"></span>
-      <span class="nav-group-label">Resources</span>
-      <a class="tab-btn" href="/resources/scales" data-route="/resources/scales">Scales</a>
-      <a class="tab-btn" href="/resources/triads" data-route="/resources/triads">Triads &amp; Inversions</a>
-      <a class="tab-btn" href="/resources/arpeggios" data-route="/resources/arpeggios">Arpeggios</a>
-      <a class="tab-btn" href="/resources/progressions" data-route="/resources/progressions">Progressions</a>
-    </nav>
-
     <main id="view-root"></main>
-
-    <footer class="site-footer">
-      <button class="print-link" id="print-btn" type="button">Print worksheet</button>
-    </footer>
   </div>
 
-  <script type="module" src="/js/app.js"></script>
+  <script type="module">
+    import { CHAPTERS, RESOURCES } from "/data/music-data.js";
+    import { initPageChrome } from "/js/page-common.js";
+
+    const viewRoot = document.getElementById("view-root");
+    initPageChrome();
+
+    const resourceCards = RESOURCES.map(
+      (r) => `
+        <a class="resource-card" href="${r.path}/">
+          <span class="resource-card-title">${r.title}</span>
+          <span class="resource-card-desc">${r.summary}</span>
+        </a>
+      `
+    ).join("");
+
+    const chapterBlock = CHAPTERS.length
+      ? `<div class="grid">${CHAPTERS.map(
+          (c) => `
+            <a class="resource-card" href="${c.path}/">
+              <span class="resource-card-title">${c.title}</span>
+              <span class="resource-card-desc">${c.summary}</span>
+            </a>`
+        ).join("")}</div>`
+      : `<div class="empty-state">No chapters published yet.</div>`;
+
+    viewRoot.innerHTML = `
+      <section class="group">
+        <div class="group-header">
+          <span class="group-title">Resources</span>
+          <span class="group-note">Reference diagrams</span>
+        </div>
+        <div class="grid">${resourceCards}</div>
+      </section>
+      <section class="group">
+        <div class="group-header">
+          <span class="group-title">Chapters</span>
+        </div>
+        ${chapterBlock}
+      </section>
+    `;
+  </script>
 </body>
 </html>

@@ -6,7 +6,7 @@ export const MAJOR_DEGREES = [1, 2, 3, 4, 5, 6, 7, 1];
 // Course chapters (add lessons here in order as you design them)
 export const CHAPTERS = [];
 
-// Reference resources available alongside course chapters
+// Standalone reference resources (each lives at its own static HTML path)
 export const RESOURCES = [
   {
     id: "scales",
@@ -30,12 +30,12 @@ export const RESOURCES = [
     id: "progressions",
     path: "/resources/progressions",
     title: "Progressions",
-    summary: "Common chord progressions in root position and inversions."
+    summary: "All 12 major chord progressions stacked vertically, with all 3 starting inversions."
   }
 ];
 
 export const SCALES = [
-  // Group: Natural & Sharp Keys (standard RH fingering 1-2-3-1-2-3-4-5)
+  // Natural & Sharp Keys (standard RH fingering 1-2-3-1-2-3-4-5)
   {
     id: "C",
     group: "sharp",
@@ -109,7 +109,7 @@ export const SCALES = [
     arpeggioFingers: [1, 2, 3, 5]
   },
 
-  // Group: F Major & Black-Key Starts
+  // F Major & Black-Key Starts
   {
     id: "F",
     group: "other",
@@ -186,24 +186,20 @@ export const SCALES = [
   }
 ];
 
-// Beginner I–IV–V progressions
+// All 12 major progressions (C·F·G and D·G·A first)
 export const PROGRESSIONS = [
-  { id: "C", keyId: "C", label: "C · F · G" },
-  { id: "D", keyId: "D", label: "D · G · A" },
-  { id: "G", keyId: "G", label: "G · C · D" },
-  { id: "F", keyId: "F", label: "F · B♭ · C" },
-  { id: "A", keyId: "A", label: "A · D · E" }
-];
+  "C", "D", "G", "F", "A", "E", "B", "Fs", "Db", "Ab", "Eb", "Bb"
+].map((keyId) => {
+  const s = SCALES.find((x) => x.id === keyId);
+  return {
+    id: s.id,
+    keyId: s.id,
+    label: `${s.notes[0]} · ${s.notes[3]} · ${s.notes[4]}`
+  };
+});
 
 export function getScaleById(id) {
   return SCALES.find((s) => s.id.toLowerCase() === String(id || "").toLowerCase()) || SCALES[0];
-}
-
-function wrapOctave(semi) {
-  let s = semi;
-  while (s < 0) s += 12;
-  while (s > 23) s -= 12;
-  return s;
 }
 
 // Build Root Position, 1st Inversion, and 2nd Inversion for a major triad
@@ -247,95 +243,161 @@ export function getMajorTriadInversions(scale) {
   ];
 }
 
-// Build I, IV, V cards in either Root Position or Smooth Inversions
-export function getProgressionChords(scale, voicing = "root") {
-  const baseNotes = scale.notes.slice(0, 7);
-  const baseSemis = scale.semis.slice(0, 7);
-
-  const chordSpec = [
-    { roman: "I", degIdx: [0, 2, 4] },
-    { roman: "IV", degIdx: [3, 5, 0] },
-    { roman: "V", degIdx: [4, 6, 1] }
-  ];
-
-  const fit = (arr) => {
-    let out = arr.map(wrapOctave).sort((a, b) => a - b);
-    while (out[out.length - 1] > 23) out = out.map((x) => x - 12);
-    return out;
-  };
-
-  // For C major (where B sits below C = 0), anchor at upper C (12) in inversion mode
-  // so students see the thumb stay on C and step down 1 key to B.
-  const anchorShift = baseSemis[0] === 0 ? 12 : 0;
-
-  return chordSpec.map(({ roman, degIdx }) => {
-    const rootNote = baseNotes[degIdx[0]];
-    const triadNotes = degIdx.map((i) => baseNotes[i]);
-    const triadDegrees = degIdx.map((i) => i + 1);
-
-    const s0 = baseSemis[degIdx[0]];
-    const s1 = baseSemis[degIdx[1]] < s0 ? baseSemis[degIdx[1]] + 12 : baseSemis[degIdx[1]];
-    const s2 = baseSemis[degIdx[2]] < s1 ? baseSemis[degIdx[2]] + 12 : baseSemis[degIdx[2]];
-
-    if (voicing === "root") {
-      const semis = [s0, s1, s2];
-      return {
-        roman,
-        chordName: rootNote,
-        inversionLabel: "Root position",
-        notes: triadNotes,
-        semis: semis[2] > 23 ? semis.map((x) => x - 12) : semis,
-        degrees: triadDegrees,
-        fingers: [1, 3, 5],
-        rootIndex: 0
-      };
+// Helper: pick the octave of an inversion (sorted ascending 3-note chord) that sits
+// closest to `centerSemi` while staying strictly inside 0..23 (2-octave keyboard).
+function bestOctaveInRange(baseTriad, centerSemi) {
+  let best = null;
+  let bestDist = Infinity;
+  for (let oct = -2; oct <= 2; oct++) {
+    const candidate = baseTriad.map((s) => s + oct * 12);
+    if (candidate[0] < 0 || candidate[2] > 23) continue;
+    const avg = (candidate[0] + candidate[2]) / 2;
+    const dist = Math.abs(avg - centerSemi);
+    if (dist < bestDist) {
+      bestDist = dist;
+      best = candidate;
     }
+  }
+  return best;
+}
 
-    if (roman === "I") {
-      const semis = [s0 + anchorShift, s1 + anchorShift, s2 + anchorShift];
-      return {
-        roman,
-        chordName: rootNote,
-        inversionLabel: "Root position",
-        notes: triadNotes,
-        semis: semis[2] > 23 ? semis.map((x) => x - 12) : semis,
-        degrees: triadDegrees,
-        fingers: [1, 3, 5],
-        rootIndex: 0
-      };
-    }
+// Helper: build the 3 inversions of any triad from 0-based scale degree indices [root, 3rd, 5th]
+function buildInversionTriads(scale, degIdx) {
+  const n = scale.notes.slice(0, 7);
+  const s = scale.semis.slice(0, 7);
+  const pc = (i) => ((s[i] % 12) + 12) % 12;
 
-    if (roman === "IV") {
-      const orderedNotes = [triadNotes[2], triadNotes[0], triadNotes[1]];
-      const orderedDegrees = [triadDegrees[2], triadDegrees[0], triadDegrees[1]];
-      const invSemis = [baseSemis[0] + anchorShift, baseSemis[3] + anchorShift, baseSemis[5] + anchorShift];
-      return {
-        roman,
-        chordName: `${rootNote}/${orderedNotes[0]}`,
-        inversionLabel: "2nd inversion",
-        notes: orderedNotes,
-        semis: fit(invSemis),
-        degrees: orderedDegrees,
-        fingers: [1, 3, 5],
-        rootIndex: 1
-      };
-    }
+  const rPc = pc(degIdx[0]);
+  const tPc = pc(degIdx[1]) < rPc ? pc(degIdx[1]) + 12 : pc(degIdx[1]);
+  const fPc = pc(degIdx[2]) < tPc ? pc(degIdx[2]) + 12 : pc(degIdx[2]);
 
-    const orderedNotes = [triadNotes[1], triadNotes[2], triadNotes[0]];
-    const orderedDegrees = [triadDegrees[1], triadDegrees[2], triadDegrees[0]];
-    const invSemis = [baseSemis[6] - 12 + anchorShift, baseSemis[1] + anchorShift, baseSemis[4] + anchorShift];
-    const fitted = invSemis[0] < 0 ? invSemis.map((x) => x + 12) : invSemis;
-    return {
-      roman,
-      chordName: `${rootNote}/${orderedNotes[0]}`,
-      inversionLabel: "1st inversion",
-      notes: orderedNotes,
-      semis: fitted[2] > 23 ? fitted.map((x) => x - 12) : fitted,
-      degrees: orderedDegrees,
+  return [
+    {
+      invLabel: "Root position",
+      notes: [n[degIdx[0]], n[degIdx[1]], n[degIdx[2]]],
+      semis: [rPc, tPc, fPc],
+      fingers: [1, 3, 5],
+      rootIndex: 0
+    },
+    {
+      invLabel: "1st inversion",
+      notes: [n[degIdx[1]], n[degIdx[2]], n[degIdx[0]]],
+      semis: [tPc, fPc, rPc + 12],
       fingers: [1, 2, 5],
       rootIndex: 2
-    };
-  });
+    },
+    {
+      invLabel: "2nd inversion",
+      notes: [n[degIdx[2]], n[degIdx[0]], n[degIdx[1]]],
+      semis: [fPc, rPc + 12, tPc + 12],
+      fingers: [1, 3, 5],
+      rootIndex: 1
+    }
+  ];
+}
+
+/**
+ * Build the 3 major chords (I, IV, V) for a progression with 4 voicing modes:
+ * - "root": all 3 chords in root position
+ * - "inv-0": home chord in root position, IV and V in nearest inversions
+ * - "inv-1": home chord in 1st inversion, IV and V in nearest inversions
+ * - "inv-2": home chord in 2nd inversion, IV and V in nearest inversions
+ */
+export function getProgressionChords(scale, voicing = "root") {
+  const n = scale.notes.slice(0, 7);
+  const specs = [
+    { degIdx: [0, 2, 4], rootName: n[0], isHome: true },
+    { degIdx: [3, 5, 0], rootName: n[3], isHome: false },
+    { degIdx: [4, 6, 1], rootName: n[4], isHome: false }
+  ];
+
+  if (voicing === "root") {
+    return specs.map((sp) => {
+      const rootInv = buildInversionTriads(scale, sp.degIdx)[0];
+      const semis = bestOctaveInRange(rootInv.semis, sp.isHome ? 7 : 11) || rootInv.semis;
+      // Keep root-position chords ascending cleanly left-to-right from home chord
+      return {
+        chordName: sp.rootName,
+        inversionLabel: "Root position",
+        notes: rootInv.notes,
+        semis,
+        fingers: [1, 3, 5],
+        rootIndex: 0,
+        isHome: sp.isHome
+      };
+    }).map((ch, idx, arr) => {
+      if (idx === 0) return ch;
+      // Place IV and V just above the home chord when they fit inside 0..23
+      const homeLow = arr[0].semis[0];
+      const raw = buildInversionTriads(scale, specs[idx].degIdx)[0].semis;
+      let shifted = raw.slice();
+      while (shifted[0] < homeLow) shifted = shifted.map((x) => x + 12);
+      if (shifted[2] <= 23) return { ...ch, semis: shifted };
+      return ch;
+    });
+  }
+
+  // Smooth voice-leading anchored to whichever inversion of the home chord is chosen
+  const invMap = { "inv-0": 0, "inv-1": 1, "inv-2": 2 };
+  const homeInvIdx = invMap[voicing] ?? 0;
+
+  const homeInvs = buildInversionTriads(scale, specs[0].degIdx);
+  const homeChoice = homeInvs[homeInvIdx];
+  // Center the home chord near the middle of the 2-octave keyboard (around C5 = 12)
+  const homeSemis = bestOctaveInRange(homeChoice.semis, 11.5);
+  const homeCenter = (homeSemis[0] + homeSemis[2]) / 2;
+
+  const result = [
+    {
+      chordName: homeInvIdx === 0 ? specs[0].rootName : `${specs[0].rootName}/${homeChoice.notes[0]}`,
+      inversionLabel: homeChoice.invLabel,
+      notes: homeChoice.notes,
+      semis: homeSemis,
+      fingers: homeChoice.fingers,
+      rootIndex: homeChoice.rootIndex,
+      isHome: true
+    }
+  ];
+
+  // For IV and V, pick the inversion + octave with minimum total note movement from the home chord
+  for (let i = 1; i < specs.length; i++) {
+    const sp = specs[i];
+    const invs = buildInversionTriads(scale, sp.degIdx);
+    let best = null;
+    let bestCost = Infinity;
+
+    for (const inv of invs) {
+      for (let oct = -2; oct <= 2; oct++) {
+        const candidate = inv.semis.map((x) => x + oct * 12);
+        if (candidate[0] < 0 || candidate[2] > 23) continue;
+        // Total voice movement + slight tie-breaker toward center of keyboard
+        const movement =
+          Math.abs(candidate[0] - homeSemis[0]) +
+          Math.abs(candidate[1] - homeSemis[1]) +
+          Math.abs(candidate[2] - homeSemis[2]);
+        const centerDist = Math.abs((candidate[0] + candidate[2]) / 2 - homeCenter) * 0.01;
+        const cost = movement + centerDist;
+        if (cost < bestCost) {
+          bestCost = cost;
+          best = { inv, semis: candidate };
+        }
+      }
+    }
+
+    const chordName =
+      best.inv.rootIndex === 0 ? sp.rootName : `${sp.rootName}/${best.inv.notes[0]}`;
+    result.push({
+      chordName,
+      inversionLabel: best.inv.invLabel,
+      notes: best.inv.notes,
+      semis: best.semis,
+      fingers: best.inv.fingers,
+      rootIndex: best.inv.rootIndex,
+      isHome: false
+    });
+  }
+
+  return result;
 }
 
 // Build 1-octave ascending RH arpeggio data for a scale
