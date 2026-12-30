@@ -186,17 +186,37 @@ export const SCALES = [
   }
 ];
 
-// All 12 major progressions (C·F·G and D·G·A first)
-export const PROGRESSIONS = [
-  "C", "D", "G", "F", "A", "E", "B", "Fs", "Db", "Ab", "Eb", "Bb"
-].map((keyId) => {
-  const s = SCALES.find((x) => x.id === keyId);
-  return {
-    id: s.id,
-    keyId: s.id,
-    label: `${s.notes[0]} · ${s.notes[3]} · ${s.notes[4]}`
-  };
-});
+// Chromatic key order for progression selector (C, Db, D, Eb, E, F, F#, G, Ab, A, Bb, B)
+export const CHROMATIC_KEY_ORDER = [
+  "C", "Db", "D", "Eb", "E", "F", "Fs", "G", "Ab", "A", "Bb", "B"
+];
+
+// Number-based progression definitions (add more patterns here later, e.g. "1645", "251")
+export const PROGRESSION_PATTERNS = [
+  {
+    id: "145",
+    label: "1 – 4 – 5",
+    chords: [
+      { degree: 1, degIdx: [0, 2, 4], suffix: "", isHome: true },
+      { degree: 4, degIdx: [3, 5, 0], suffix: "", isHome: false },
+      { degree: 5, degIdx: [4, 6, 1], suffix: "", isHome: false }
+    ]
+  },
+  {
+    id: "1564",
+    label: "1 – 5 – 6 – 4",
+    chords: [
+      { degree: 1, degIdx: [0, 2, 4], suffix: "", isHome: true },
+      { degree: 5, degIdx: [4, 6, 1], suffix: "", isHome: false },
+      { degree: 6, degIdx: [5, 0, 2], suffix: "m", isHome: false },
+      { degree: 4, degIdx: [3, 5, 0], suffix: "", isHome: false }
+    ]
+  }
+];
+
+export function getProgressionPatternById(id) {
+  return PROGRESSION_PATTERNS.find((p) => p.id === id) || PROGRESSION_PATTERNS[0];
+}
 
 export function getScaleById(id) {
   return SCALES.find((s) => s.id.toLowerCase() === String(id || "").toLowerCase()) || SCALES[0];
@@ -297,58 +317,61 @@ function buildInversionTriads(scale, degIdx) {
 }
 
 /**
- * Build the 3 major chords (I, IV, V) for a progression with 4 voicing modes:
- * - "root": all 3 chords in root position
- * - "inv-0": home chord in root position, IV and V in nearest inversions
- * - "inv-1": home chord in 1st inversion, IV and V in nearest inversions
- * - "inv-2": home chord in 2nd inversion, IV and V in nearest inversions
+ * Build chords for any numbered progression pattern (e.g. "145", "1564") with 4 voicing modes:
+ * - "root": all chords in root position
+ * - "inv-0": home chord (1) in root position, other chords in nearest inversions
+ * - "inv-1": home chord (1) in 1st inversion, other chords in nearest inversions
+ * - "inv-2": home chord (1) in 2nd inversion, other chords in nearest inversions
  */
-export function getProgressionChords(scale, voicing = "root") {
+export function getProgressionChords(scale, voicing = "root", patternId = "145") {
+  const pattern = getProgressionPatternById(patternId);
   const n = scale.notes.slice(0, 7);
-  const specs = [
-    { degIdx: [0, 2, 4], rootName: n[0], isHome: true },
-    { degIdx: [3, 5, 0], rootName: n[3], isHome: false },
-    { degIdx: [4, 6, 1], rootName: n[4], isHome: false }
-  ];
+  const specs = pattern.chords.map((c) => ({
+    degree: c.degree,
+    degIdx: c.degIdx,
+    rootName: `${n[c.degIdx[0]]}${c.suffix}`,
+    isHome: Boolean(c.isHome)
+  }));
 
   if (voicing === "root") {
-    return specs.map((sp) => {
-      const rootInv = buildInversionTriads(scale, sp.degIdx)[0];
-      const semis = bestOctaveInRange(rootInv.semis, sp.isHome ? 7 : 11) || rootInv.semis;
-      // Keep root-position chords ascending cleanly left-to-right from home chord
-      return {
-        chordName: sp.rootName,
-        inversionLabel: "Root position",
-        notes: rootInv.notes,
-        semis,
-        fingers: [1, 3, 5],
-        rootIndex: 0,
-        isHome: sp.isHome
-      };
-    }).map((ch, idx, arr) => {
-      if (idx === 0) return ch;
-      // Place IV and V just above the home chord when they fit inside 0..23
-      const homeLow = arr[0].semis[0];
-      const raw = buildInversionTriads(scale, specs[idx].degIdx)[0].semis;
-      let shifted = raw.slice();
-      while (shifted[0] < homeLow) shifted = shifted.map((x) => x + 12);
-      if (shifted[2] <= 23) return { ...ch, semis: shifted };
-      return ch;
-    });
+    return specs
+      .map((sp) => {
+        const rootInv = buildInversionTriads(scale, sp.degIdx)[0];
+        const semis = bestOctaveInRange(rootInv.semis, sp.isHome ? 7 : 11) || rootInv.semis;
+        return {
+          degree: sp.degree,
+          chordName: sp.rootName,
+          inversionLabel: "Root position",
+          notes: rootInv.notes,
+          semis,
+          fingers: [1, 3, 5],
+          rootIndex: 0,
+          isHome: sp.isHome
+        };
+      })
+      .map((ch, idx, arr) => {
+        if (idx === 0) return ch;
+        const homeLow = arr[0].semis[0];
+        const raw = buildInversionTriads(scale, specs[idx].degIdx)[0].semis;
+        let shifted = raw.slice();
+        while (shifted[0] < homeLow) shifted = shifted.map((x) => x + 12);
+        if (shifted[2] <= 23) return { ...ch, semis: shifted };
+        return ch;
+      });
   }
 
-  // Smooth voice-leading anchored to whichever inversion of the home chord is chosen
+  // Smooth voice-leading anchored to whichever inversion of the home chord (1) is chosen
   const invMap = { "inv-0": 0, "inv-1": 1, "inv-2": 2 };
   const homeInvIdx = invMap[voicing] ?? 0;
 
   const homeInvs = buildInversionTriads(scale, specs[0].degIdx);
   const homeChoice = homeInvs[homeInvIdx];
-  // Center the home chord near the middle of the 2-octave keyboard (around C5 = 12)
   const homeSemis = bestOctaveInRange(homeChoice.semis, 11.5);
   const homeCenter = (homeSemis[0] + homeSemis[2]) / 2;
 
   const result = [
     {
+      degree: specs[0].degree,
       chordName: homeInvIdx === 0 ? specs[0].rootName : `${specs[0].rootName}/${homeChoice.notes[0]}`,
       inversionLabel: homeChoice.invLabel,
       notes: homeChoice.notes,
@@ -359,7 +382,7 @@ export function getProgressionChords(scale, voicing = "root") {
     }
   ];
 
-  // For IV and V, pick the inversion + octave with minimum total note movement from the home chord
+  // For every other chord, pick the inversion + octave with minimum total note movement from the home chord
   for (let i = 1; i < specs.length; i++) {
     const sp = specs[i];
     const invs = buildInversionTriads(scale, sp.degIdx);
@@ -370,7 +393,6 @@ export function getProgressionChords(scale, voicing = "root") {
       for (let oct = -2; oct <= 2; oct++) {
         const candidate = inv.semis.map((x) => x + oct * 12);
         if (candidate[0] < 0 || candidate[2] > 23) continue;
-        // Total voice movement + slight tie-breaker toward center of keyboard
         const movement =
           Math.abs(candidate[0] - homeSemis[0]) +
           Math.abs(candidate[1] - homeSemis[1]) +
@@ -387,6 +409,7 @@ export function getProgressionChords(scale, voicing = "root") {
     const chordName =
       best.inv.rootIndex === 0 ? sp.rootName : `${sp.rootName}/${best.inv.notes[0]}`;
     result.push({
+      degree: sp.degree,
       chordName,
       inversionLabel: best.inv.invLabel,
       notes: best.inv.notes,
