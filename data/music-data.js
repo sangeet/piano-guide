@@ -211,6 +211,16 @@ export const PROGRESSION_PATTERNS = [
       { degree: 6, degIdx: [5, 0, 2], suffix: "m", isHome: false },
       { degree: 4, degIdx: [3, 5, 0], suffix: "", isHome: false }
     ]
+  },
+  {
+    id: "1245",
+    label: "1 – 2 – 4 – 5",
+    chords: [
+      { degree: 1, degIdx: [0, 2, 4], suffix: "", isHome: true },
+      { degree: 2, degIdx: [1, 3, 5], suffix: "m", isHome: false },
+      { degree: 4, degIdx: [3, 5, 0], suffix: "", isHome: false },
+      { degree: 5, degIdx: [4, 6, 1], suffix: "", isHome: false }
+    ]
   }
 ];
 
