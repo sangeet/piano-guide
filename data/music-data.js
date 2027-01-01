@@ -31,6 +31,12 @@ export const RESOURCES = [
     path: "/resources/progressions",
     title: "Progressions",
     summary: "All 12 major chord progressions stacked vertically, with all 3 starting inversions."
+  },
+  {
+    id: "arranger",
+    path: "/resources/arranger",
+    title: "Chord & Rhythm Arranger",
+    summary: "Interactive backing tracks, 12 styles, count-in metronome, live chord charts, and mini keyboards right in your browser."
   }
 ];
 
